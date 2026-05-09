@@ -1,13 +1,14 @@
 #!/bin/bash
 set -e # exit when any error happens
+set -a # automatically export all variables
 source .env.prod
+set +a
 set -x # show commands running
 
 if [[ -z "$KUBECONFIG" ]]; then
   echo '$KUBECONFIG not specified in .env.prod, please add it'
   exit 1
 fi
-export KUBECONFIG
 
 # https://cert-manager.io/docs/tutorials/acme/nginx-ingress/
 # https://dev.to/chrisme/setting-up-nginx-ingress-w-automatically-generated-letsencrypt-certificates-on-kubernetes-4f1k
@@ -61,4 +62,4 @@ kubectl patch validatingwebhookconfiguration cert-manager-webhook \
     }
   ]'
 
-cat prod-issuer.yaml | sed "s/{{EMAIL}}/$EMAIL_ADDRESS/g" | kubectl create -f - || :
+cat prod-issuer.yaml | envsubst '$EMAIL_ADDRESS' | kubectl create -f - || :
